@@ -5,6 +5,8 @@ PORT="${PORT:-8080}"
 sed -i "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -i "s/:80>/:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
 
+mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs
+
 php artisan storage:link || true
 php artisan migrate --force
 
@@ -14,8 +16,11 @@ if [ "$USER_COUNT" = "0" ]; then
     php artisan db:seed --force
 fi
 
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+
+chown -R www-data:www-data storage bootstrap/cache
+chmod -R 775 storage bootstrap/cache
 
 exec apache2-foreground
