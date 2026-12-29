@@ -82,6 +82,32 @@ class PaymentService
         return hash_equals($secureHash, $vnpSecureHash) && ($data['vnp_ResponseCode'] ?? '') === '00';
     }
 
+    public function verifyMomoCallback(array $data): bool
+    {
+        $secretKey = env('MOMO_SECRET_KEY');
+        if (!$secretKey) {
+            return false;
+        }
+        $accessKey = env('MOMO_ACCESS_KEY', '');
+        $rawHash = "accessKey={$accessKey}"
+            . "&amount=" . ($data['amount'] ?? '')
+            . "&extraData=" . ($data['extraData'] ?? '')
+            . "&message=" . ($data['message'] ?? '')
+            . "&orderId=" . ($data['orderId'] ?? '')
+            . "&orderInfo=" . ($data['orderInfo'] ?? '')
+            . "&orderType=" . ($data['orderType'] ?? '')
+            . "&partnerCode=" . ($data['partnerCode'] ?? '')
+            . "&payType=" . ($data['payType'] ?? '')
+            . "&requestId=" . ($data['requestId'] ?? '')
+            . "&responseTime=" . ($data['responseTime'] ?? '')
+            . "&resultCode=" . ($data['resultCode'] ?? '')
+            . "&transId=" . ($data['transId'] ?? '');
+
+        $expectedSignature = hash_hmac('sha256', $rawHash, $secretKey);
+        return hash_equals($expectedSignature, (string) ($data['signature'] ?? ''))
+            && (string) ($data['resultCode'] ?? '') === '0';
+    }
+
     public function createMomoPaymentUrl(Order $order): ?string
     {
         $partnerCode = env('MOMO_PARTNER_CODE');

@@ -14,6 +14,9 @@
                     </div>
                     <div class="d-flex gap-2">
                         <span class="badge bg-{{ $order->order_status_badge }} fs-6">{{ $order->order_status_label }}</span>
+                        @if(in_array($order->payment_method, ['vnpay', 'momo']) && $order->payment_status !== 'paid' && !in_array($order->order_status, ['cancelled', 'rejected']))
+                            <a href="{{ route('checkout.gateway', $order) }}" class="btn btn-sm btn-primary">Thanh toán {{ strtoupper($order->payment_method) }}</a>
+                        @endif
                         @can('cancel', $order)
                             <form method="POST" action="{{ route('account.orders.cancel', $order) }}">
                                 @csrf

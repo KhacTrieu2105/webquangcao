@@ -54,18 +54,35 @@ class CheckoutController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        if ($order->payment_method === 'vnpay' && $this->paymentService->isVnpayConfigured()) {
-            return redirect()->away($this->paymentService->buildVnpayUrl($order));
+        if ($order->payment_method === 'vnpay') {
+            if ($this->paymentService->isVnpayConfigured()) {
+                return redirect()->away($this->paymentService->buildVnpayUrl($order));
+            }
+            return redirect()->route('checkout.gateway', $order);
         }
 
-        if ($order->payment_method === 'momo' && $this->paymentService->isMomoConfigured()) {
-            $payUrl = $this->paymentService->createMomoPaymentUrl($order);
-            if ($payUrl) {
-                return redirect()->away($payUrl);
+        if ($order->payment_method === 'momo') {
+            if ($this->paymentService->isMomoConfigured()) {
+                $payUrl = $this->paymentService->createMomoPaymentUrl($order);
+                if ($payUrl) {
+                    return redirect()->away($payUrl);
+                }
             }
+            return redirect()->route('checkout.gateway', $order);
         }
 
         return redirect()->route('checkout.success', $order->order_code);
+    }
+
+    public function gateway(Order $order): View|RedirectResponse
+    {
+        $this->authorize('view', $order);
+
+        if (!in_array($order->payment_method, ['vnpay', 'momo'], true) || $order->payment_status === 'paid') {
+            return redirect()->route('checkout.success', $order->order_code);
+        }
+
+        return view('client.checkout.gateway', compact('order'));
     }
 
     public function success(string $orderCode): View
@@ -148,7 +165,7 @@ class CheckoutController extends Controller
             return redirect()->route('account.orders')->with('error', 'Không tìm thấy đơn hàng.');
         }
 
-        if ((string) $request->input('resultCode') === '0') {
+        if ($this->paymentService->verifyMomoCallback($request->all())) {
             $this->orderService->markPaidAndCompleteConfirm(
                 $order,
                 (string) $request->input('transId', 'MOMO-' . time()),

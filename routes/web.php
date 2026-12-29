@@ -60,6 +60,7 @@ Route::middleware(['auth', 'role:customer,seller,admin'])->group(function () {
     Route::prefix('checkout')->name('checkout.')->group(function () {
         Route::get('/', [CheckoutController::class, 'index'])->name('index');
         Route::post('/', [CheckoutController::class, 'store'])->name('store');
+        Route::get('/gateway/{order}', [CheckoutController::class, 'gateway'])->name('gateway');
         Route::get('/success/{orderCode}', [CheckoutController::class, 'success'])->name('success');
         Route::post('/orders/{order}/proof', [CheckoutController::class, 'uploadProof'])->name('proof');
         Route::post('/orders/{order}/sandbox-pay', [CheckoutController::class, 'simulateGatewayPaid'])->name('sandbox-pay');
