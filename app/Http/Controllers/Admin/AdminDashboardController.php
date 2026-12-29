@@ -29,10 +29,15 @@ class AdminDashboardController extends Controller
 
         $revenueByMonth = Order::where('payment_status', 'paid')
             ->where('created_at', '>=', now()->subMonths(6))
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(total_amount) as revenue, COUNT(*) as orders_count")
-            ->groupBy('month')
-            ->orderBy('month')
-            ->get();
+            ->orderBy('created_at')
+            ->get(['created_at', 'total_amount'])
+            ->groupBy(fn ($o) => $o->created_at->format('Y-m'))
+            ->map(fn ($group, $month) => (object) [
+                'month' => $month,
+                'revenue' => $group->sum('total_amount'),
+                'orders_count' => $group->count(),
+            ])
+            ->values();
 
         return view('admin.dashboard', compact('stats', 'recentOrders', 'pendingBoards', 'revenueByMonth'));
     }

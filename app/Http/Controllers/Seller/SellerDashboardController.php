@@ -36,10 +36,10 @@ class SellerDashboardController extends Controller
             ->where('type', 'earning')
             ->where('status', 'completed')
             ->where('created_at', '>=', now()->subMonths(6))
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(amount) as total")
-            ->groupBy('month')
-            ->orderBy('month')
-            ->pluck('total', 'month');
+            ->orderBy('created_at')
+            ->get(['created_at', 'amount'])
+            ->groupBy(fn ($tx) => $tx->created_at->format('Y-m'))
+            ->map(fn ($group) => $group->sum('amount'));
 
         return view('seller.dashboard', compact(
             'totalBoards',

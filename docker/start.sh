@@ -5,7 +5,11 @@ PORT="${PORT:-8080}"
 sed -i "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -i "s/:80>/:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
 
-mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs
+mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs database
+
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+    touch /var/www/html/database/database.sqlite
+fi
 
 php artisan storage:link || true
 php artisan migrate --force
@@ -20,7 +24,7 @@ php artisan config:clear
 php artisan route:clear
 php artisan view:clear
 
-chown -R www-data:www-data storage bootstrap/cache
-chmod -R 775 storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache database
+chmod -R 775 storage bootstrap/cache database
 
 exec apache2-foreground

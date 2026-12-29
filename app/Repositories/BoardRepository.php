@@ -45,11 +45,30 @@ class BoardRepository
                 ->whereBetween('longitude', [(float) $filters['west'], (float) $filters['east']]);
         }
 
-        if (!empty($filters['lat']) && !empty($filters['lng']) && !empty($filters['radius'])) {
+        $useRadius = !empty($filters['lat']) && !empty($filters['lng']) && !empty($filters['radius']);
+        $driver = \Illuminate\Support\Facades\DB::getDriverName();
+
+        if ($useRadius && $driver !== 'sqlite') {
             $query->withinRadius((float) $filters['lat'], (float) $filters['lng'], (float) $filters['radius']);
         }
 
-        return $query->limit(500)->get();
+        $results = $query->limit(500)->get();
+
+        if ($useRadius && $driver === 'sqlite') {
+            $lat1 = deg2rad((float) $filters['lat']);
+            $lng1 = deg2rad((float) $filters['lng']);
+            $radius = (float) $filters['radius'];
+
+            $results = $results->filter(function ($board) use ($lat1, $lng1, $radius) {
+                $lat2 = deg2rad((float) $board->latitude);
+                $lng2 = deg2rad((float) $board->longitude);
+                $d = 6371 * acos(min(1.0, cos($lat1) * cos($lat2) * cos($lng2 - $lng1) + sin($lat1) * sin($lat2)));
+                $board->distance_km = $d;
+                return $d <= $radius;
+            })->sortBy('distance_km')->values();
+        }
+
+        return $results;
     }
 
     public function applyFilters(Builder $query, array $filters): Builder
